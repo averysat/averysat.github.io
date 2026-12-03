@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoffs &amp; Toilet Bowl Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #edeee9;
+    --card: #ffffff;
+    --ink: #1b2430;
+    --muted: #5d6673;
+    --line: #c9ccc4;
+    --champ: #0f6b63;
+    --champ-soft: #dcefec;
+    --bowl: #8a5a00;
+    --bowl-soft: #f6e8c6;
+    --bowl-fill: #d9a21b;
+    --warn: #a3321f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 12px; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 15px; line-height: 1.45;
+  }
+  header { padding: 28px 24px 8px; max-width: 1280px; margin: 0 auto; }
+  h1 {
+    margin: 0; font-size: clamp(30px, 5vw, 52px); font-weight: 900;
+    font-stretch: 70%; letter-spacing: 0.005em; line-height: 1;
+  }
+  h1 .sub { display: block; font-size: 0.42em; font-weight: 500; font-stretch: 100%; color: var(--muted); margin-top: 8px; letter-spacing: 0; }
+  main { max-width: 1280px; margin: 0 auto; padding: 8px 24px 64px; }
+  .bar {
+    display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end;
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 16px 0 20px;
+  }
+  .bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .bar label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--ink); font-weight: 500; padding-bottom: 8px; }
+  input[type=text], input[type=number] {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  input[type=text] { width: 190px; }
+  input[type=number] { width: 80px; }
+  button {
+    font: inherit; font-weight: 700; padding: 9px 14px; border-radius: 6px; border: 1px solid var(--ink);
+    background: var(--ink); color: #fff; cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+  button.ghost:hover { border-color: var(--ink); }
+  button:focus-visible, input:focus-visible, .row.pick:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+  #status { font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+  #status.err { color: var(--warn); font-weight: 600; }
+
+  .empty { background: var(--card); border: 1px dashed var(--line); border-radius: 8px; padding: 28px; color: var(--muted); }
+
+  h2 { font-size: 24px; font-weight: 800; font-stretch: 80%; margin: 32px 0 4px; }
+  h2.champ { color: var(--champ); }
+  h2.bowl { color: var(--bowl); }
+  .note { color: var(--muted); margin: 0 0 14px; max-width: 70ch; font-size: 14px; }
+
+  .seeds { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .seedlist { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seedlist h3 { margin: 0; padding: 10px 14px; font-size: 14px; font-weight: 700; }
+  .seedlist.champ h3 { background: var(--champ-soft); color: var(--champ); }
+  .seedlist.bowl h3 { background: var(--bowl-soft); color: var(--bowl); }
+  .seedrow { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 8px; align-items: center; padding: 7px 14px; border-top: 1px solid #eceee8; }
+  .seedrow .n { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .seedrow .rec { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .mv { display: flex; gap: 4px; }
+  .mv button { padding: 2px 8px; background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+  .mv button:disabled { opacity: .3; cursor: default; }
+
+  .bracket { display: flex; gap: 28px; overflow-x: auto; padding: 4px 2px 16px; align-items: stretch; }
+  .col { display: flex; flex-direction: column; min-width: 270px; flex: 0 0 270px; }
+  .col h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+  .col h3 span { color: var(--muted); font-weight: 500; }
+  .col .stack { display: flex; flex-direction: column; justify-content: space-around; gap: 16px; flex: 1; }
+
+  .match { background: var(--card); border: 1px solid var(--line); border-left-width: 5px; border-radius: 6px; }
+  .champ-m { border-left-color: var(--champ); }
+  .bowl-m { border-left-color: var(--bowl-fill); }
+  .mhead { display: flex; justify-content: space-between; padding: 6px 12px 0; font-size: 12px; color: var(--muted); }
+  .mhead .live { color: var(--warn); font-weight: 700; }
+  .row { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #eceee8; cursor: pointer; }
+  .mhead + .row { border-top: 0; }
+  .row:hover { background: #f6f7f3; }
+  .row.tbd { cursor: default; color: var(--muted); font-style: italic; }
+  .row.tbd:hover { background: transparent; }
+  .seedn { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tname { min-width: 0; }
+  .tname b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tname small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .score small { display: block; color: var(--muted); font-weight: 500; font-size: 11px; }
+  .row.win .tname b, .row.win .score { font-weight: 900; }
+  .champ-m .row.win { background: var(--champ-soft); }
+  .champ-m .row.lose { color: var(--muted); }
+  .bowl-m .row.lose { background: var(--bowl-soft); }
+  .bowl-m .row.win { color: var(--muted); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
+  .champ-m .tag { background: var(--champ); color: #fff; }
+  .bowl-m .tag { background: var(--bowl-fill); color: #2b1d00; }
+  .manual { font-size: 11px; color: var(--muted); margin-left: 4px; }
+
+  .crown { margin-top: 18px; padding: 16px 18px; border-radius: 8px; font-size: 20px; font-weight: 800; font-stretch: 85%; }
+  .crown.champ { background: var(--champ); color: #fff; }
+  .crown.bowl { background: var(--bowl-fill); color: #2b1d00; }
+  .crown small { display: block; font-size: 13px; font-weight: 500; font-stretch: 100%; opacity: .85; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 36px; max-width: 75ch; }
+  @media (prefers-reduced-motion: no-preference) { button { transition: background .12s; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Playoffs &amp; Toilet Bowl<span class="sub">Custom bracket tracker for a 12-team Sleeper league</span></h1>
+</header>
+<main>
+  <div class="bar">
+    <label>Sleeper league ID
+      <input type="text" id="leagueId" inputmode="numeric" placeholder="e.g. 1048392011223">
+    </label>
+    <label>First playoff week
+      <input type="number" id="startWeek" min="1" max="18" value="15">
+    </label>
+    <label class="check"><input type="checkbox" id="finalCurrent"> Count the current week as final</label>
+    <button id="loadBtn">Load league</button>
+    <button id="reseedBtn" class="ghost" hidden>Re-seed from standings</button>
+    <div id="status" role="status"></div>
+  </div>
+
+  <div id="app">
+    <div class="empty">
+      Enter your league ID to load teams and scores. You can find it in the Sleeper web URL
+      (<code>sleeper.com/leagues/<b>&lt;league id&gt;</b></code>) or in the app's league settings.
+    </div>
+  </div>
+
+  <footer>
+    Scores come straight from each team's Sleeper score for the week, no matter who Sleeper had them playing.
+    Click a team in any matchup to set the winner by hand (useful for ties or corrections); click it again to clear.
+    Your seed order and manual picks are saved in this browser.
+  </footer>
+</main>
+
+<script>
+const API = "https://api.sleeper.app/v1";
+const $ = (s) => document.querySelector(s);
+
+// ---------- helpers ----------
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(kid));
+  return el;
+}
+const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
+function store(key, val) {
+  try { if (val === undefined) { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; }
+}
+function setStatus(msg, err) { const s = $("#status"); s.textContent = msg; s.className = err ? "err" : ""; }
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Sleeper returned " + r.status);
+  return r.json();
+}
+
+// ---------- state ----------
+let D = null; // loaded data
+let S = null; // saved settings: {startWeek, order, overrides, finalCurrent}
+
+function saveS() { store("bracket:" + D.id, S); store("bracket:last", D.id); }
+
+// ---------- loading ----------
+async function load() {
+  const id = $("#leagueId").value.trim();
+  if (!/^\d+$/.test(id)) { setStatus("League ID should be a number.", true); return; }
+  setStatus("Loading…");
+  try {
+    const [league, users, rosters, nfl] = await Promise.all([
+      getJSON(`${API}/league/${id}`),
+      getJSON(`${API}/league/${id}/users`),
+      getJSON(`${API}/league/${id}/rosters`),
+      getJSON(`${API}/state/nfl`),
+    ]);
+    if (!league || !rosters) throw new Error("League not found.");
+
+    const saved = store("bracket:" + id) || {};
+    const startWeek = parseInt($("#startWeek").dataset.touched ? $("#startWeek").value : (saved.startWeek || 15), 10);
+    $("#startWeek").value = startWeek;
+
+    const uById = Object.fromEntries(users.map((u) => [u.user_id, u]));
+    const teams = {};
+    for (const r of rosters) {
+      const u = uById[r.owner_id] || {};
+      const st = r.settings || {};
+      teams[r.roster_id] = {
+        id: r.roster_id,
+        name: u.metadata?.team_name || u.display_name || `Team ${r.roster_id}`,
+        owner: u.display_name || "Unassigned",
+        w: st.wins || 0, l: st.losses || 0, t: st.ties || 0,
+        pf: (st.fpts || 0) + (st.fpts_decimal || 0) / 100,
+      };
+    }
+
+    const weeks = [startWeek, startWeek + 1, startWeek + 2];
+    const wp = {};
+    await Promise.all(weeks.map(async (w) => {
+      try {
+        const m = await getJSON(`${API}/league/${id}/matchups/${w}`);
+        wp[w] = Object.fromEntries((m || []).map((x) => [x.roster_id, x.points || 0]));
+      } catch (e) { wp[w] = {}; }
+    }));
+
+    // Past seasons count as fully complete; otherwise use the NFL's current week.
+    const sameSeason = String(league.season) === String(nfl.season);
+    const curWeek = sameSeason ? (nfl.week || 0) : 99;
+
+    D = { id, league, teams, wp, curWeek, startWeek };
+    const byStanding = Object.values(teams)
+      .sort((a, b) => (b.w - a.w) || (b.t - a.t) || (b.pf - a.pf)).map((t) => t.id);
+    const validOrder = saved.order && saved.order.length === byStanding.length && saved.order.every((x) => teams[x]);
+    S = {
+      startWeek,
+      order: validOrder ? saved.order : byStanding,
+      overrides: saved.overrides || {},
+      finalCurrent: !!saved.finalCurrent,
+    };
+    $("#finalCurrent").checked = S.finalCurrent;
+    $("#reseedBtn").hidden = false;
+    saveS();
+    setStatus(`${league.name} · ${league.season} · ${Object.keys(teams).length} teams · NFL week ${nfl.week}`);
+    render();
+  } catch (e) {
+    setStatus("Couldn't load that league: " + e.message + ". Check the ID and your connection.", true);
+  }
+}
+
+// ---------- bracket math ----------
+function buildBracket() {
+  const T = D.teams, o = S.order, s0 = S.startWeek;
+  const seedOf = Object.fromEntries(o.map((id, i) => [id, i + 1]));
+
+  const mk = (key, a, b, weeks, la, lb) => {
+    const m = { key, a, b, weeks, la, lb, pa: 0, pb: 0, per: { a: [], b: [] } };
+    for (const w of weeks) {
+      const x = a != null ? (D.wp[w]?.[a] || 0) : 0, y = b != null ? (D.wp[w]?.[b] || 0) : 0;
+      m.per.a.push(x); m.per.b.push(y); m.pa += x; m.pb += y;
+    }
+    const first = Math.min(...weeks), last = Math.max(...weeks);
+    m.complete = last < D.curWeek || (S.finalCurrent && last <= D.curWeek);
+    m.live = !m.complete && first <= D.curWeek;
+    m.started = first <= D.curWeek;
+    m.manual = false; m.winner = null; m.loser = null;
+    if (a != null && b != null) {
+      const ov = S.overrides[key];
+      if (ov === a || ov === b) { m.winner = ov; m.manual = true; }
+      else if (m.complete && m.pa !== m.pb) m.winner = m.pa > m.pb ? a : b;
+      if (m.winner != null) m.loser = m.winner === a ? b : a;
+    }
+    return m;
+  };
+
+  const champ = {};
+  champ.semis = [mk("C-S1", o[0], o[3], [s0]), mk("C-S2", o[1], o[2], [s0])];
+  champ.final = mk("C-F", champ.semis[0].winner, champ.semis[1].winner, [s0 + 1, s0 + 2], "Winner of semifinal 1", "Winner of semifinal 2");
+
+  const bowl = {};
+  bowl.r1 = [mk("B-1a", o[4], o[11], [s0]), mk("B-1b", o[5], o[10], [s0]), mk("B-1c", o[6], o[9], [s0]), mk("B-1d", o[7], o[8], [s0])];
+  bowl.r2 = [
+    mk("B-2a", bowl.r1[0].loser, bowl.r1[1].loser, [s0 + 1], "Loser of round 1, game 1", "Loser of round 1, game 2"),
+    mk("B-2b", bowl.r1[2].loser, bowl.r1[3].loser, [s0 + 1], "Loser of round 1, game 3", "Loser of round 1, game 4"),
+  ];
+  bowl.r3 = mk("B-3", bowl.r2[0].loser, bowl.r2[1].loser, [s0 + 2], "Loser of round 2, game 1", "Loser of round 2, game 2");
+  return { champ, bowl, seedOf };
+}
+
+// ---------- rendering ----------
+function render() {
+  const app = $("#app");
+  app.replaceChildren();
+  const B = buildBracket();
+  const T = D.teams;
+
+  // Seeds
+  const row = (id, i) => h("div", { class: "seedrow" },
+    h("span", { class: "n" }, i + 1),
+    h("span", {}, T[id].name, h("small", { class: "rec" }, "  " + T[id].owner)),
+    h("span", { class: "rec" }, `${T[id].w}-${T[id].l}${T[id].t ? "-" + T[id].t : ""} · ${fmt(T[id].pf)}`),
+    h("span", { class: "mv" },
+      h("button", { title: "Move up", "aria-label": "Move " + T[id].name + " up", disabled: i === 0, onclick: () => moveSeed(i, -1) }, "↑"),
+      h("button", { title: "Move down", "aria-label": "Move " + T[id].name + " down", disabled: i === S.order.length - 1, onclick: () => moveSeed(i, 1) }, "↓")));
+
+  app.append(
+    h("h2", {}, "Seeding"),
+    h("p", { class: "note" }, "Seeds start from the regular-season standings (wins, then points for). Use the arrows to change them; the brackets below update right away."),
+    h("div", { class: "seeds" },
+      h("div", { class: "seedlist champ" }, h("h3", {}, "Championship bracket · seeds 1–4"), S.order.slice(0, 4).map((id, i) => row(id, i))),
+      h("div", { class: "seedlist bowl" }, h("h3", {}, "Toilet bowl · seeds 5–12"), S.order.slice(4).map((id, i) => row(id, i + 4)))));
+
+  const w0 = S.startWeek;
+  const cf = B.champ.final, t3 = B.bowl.r3;
+
+  // Championship
+  app.append(
+    h("h2", { class: "champ" }, "Championship bracket"),
+    h("p", { class: "note" }, `Top four seeds. Semifinals in week ${w0}; the final is two weeks of combined scoring (weeks ${w0 + 1} and ${w0 + 2}).`),
+    h("div", { class: "bracket" },
+      col("Semifinals", `Week ${w0}`, B.champ.semis.map((m) => card(m, "champ", B))),
+      col("Championship", `Weeks ${w0 + 1}–${w0 + 2} combined`, [card(cf, "champ", B, "Champion")])));
+  if (cf.winner != null) app.append(h("div", { class: "crown champ" }, `🏆 ${T[cf.winner].name}`, h("small", {}, `Champion · managed by ${T[cf.winner].owner}`)));
+
+  // Toilet bowl
+  app.append(
+    h("h2", { class: "bowl" }, "Toilet bowl"),
+    h("p", { class: "note" }, "Seeds 5–12. In every game the loser moves on. The last team standing after round 3 loses it all and wears the crown."),
+    h("div", { class: "bracket" },
+      col("Round 1", `Week ${w0} · 8 teams`, B.bowl.r1.map((m) => card(m, "bowl", B, "Moves on"))),
+      col("Round 2", `Week ${w0 + 1} · 4 teams`, B.bowl.r2.map((m) => card(m, "bowl", B, "Moves on"))),
+      col("Round 3", `Week ${w0 + 2} · 2 teams`, [card(t3, "bowl", B, "Toilet bowl champ")])));
+  if (t3.loser != null) app.append(h("div", { class: "crown bowl" }, `🚽 ${T[t3.loser].name}`, h("small", {}, `Toilet bowl champion · managed by ${T[t3.loser].owner}`)));
+}
+
+function col(title, sub, cards) {
+  return h("div", { class: "col" }, h("h3", {}, title + " ", h("span", {}, "· " + sub)), h("div", { class: "stack" }, cards));
+}
+
+function card(m, kind, B, loserTag) {
+  const T = D.teams;
+  const multi = m.weeks.length > 1;
+  const head = h("div", { class: "mhead" },
+    h("span", {}, multi ? `Weeks ${m.weeks[0]}–${m.weeks[m.weeks.length - 1]}` : `Week ${m.weeks[0]}`),
+    h("span", { class: m.live ? "live" : "" }, m.complete ? "Final" : m.live ? "In progress" : "Upcoming"));
+
+  const side = (id, pts, per, label) => {
+    if (id == null) return h("div", { class: "row tbd" }, h("span", { class: "seedn" }, "–"), h("span", {}, label || "To be decided"), h("span", {}));
+    const isW = m.winner === id, isL = m.loser === id;
+    const t = T[id];
+    // Championship: winner gets the tag. Toilet bowl: loser gets the tag.
+    const tagged = kind === "champ" ? isW : isL;
+    const row = h("div", {
+      class: "row pick" + (isW ? " win" : "") + (isL ? " lose" : ""),
+      tabindex: "0", role: "button",
+      title: "Click to set this team as the winner",
+      onclick: () => toggleWinner(m, id),
+      onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWinner(m, id); } },
+    },
+      h("span", { class: "seedn" }, "#" + B.seedOf[id]),
+      h("span", { class: "tname" },
+        h("b", {}, t.name, tagged && loserTag ? h("span", { class: "tag" }, loserTag) : null, tagged && m.manual ? h("span", { class: "manual" }, "set by hand") : null),
+        h("small", {}, t.owner)),
+      h("span", { class: "score" }, m.started ? fmt(pts) : "–",
+        multi && m.started ? h("small", {}, per.map((p, i) => (m.weeks[i] <= D.curWeek ? fmt(p) : "–")).join(" + ")) : null));
+    return row;
+  };
+
+  return h("div", { class: "match " + (kind === "champ" ? "champ-m" : "bowl-m") },
+    head, side(m.a, m.pa, m.per.a, m.la), side(m.b, m.pb, m.per.b, m.lb));
+}
+
+// ---------- actions ----------
+function moveSeed(i, d) {
+  const j = i + d;
+  if (j < 0 || j >= S.order.length) return;
+  [S.order[i], S.order[j]] = [S.order[j], S.order[i]];
+  S.overrides = {}; // matchups changed, so old manual picks no longer apply
+  saveS(); render();
+}
+function toggleWinner(m, id) {
+  if (m.a == null || m.b == null) return;
+  if (S.overrides[m.key] === id) delete S.overrides[m.key];
+  else S.overrides[m.key] = id;
+  saveS(); render();
+}
+
+$("#loadBtn").addEventListener("click", load);
+$("#leagueId").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+$("#startWeek").addEventListener("input", () => { $("#startWeek").dataset.touched = "1"; });
+$("#startWeek").addEventListener("change", () => { if (D) load(); });
+$("#finalCurrent").addEventListener("change", (e) => { if (!D) return; S.finalCurrent = e.target.checked; saveS(); render(); });
+$("#reseedBtn").addEventListener("click", () => {
+  if (!D) return;
+  S.order = Object.values(D.teams).sort((a, b) => (b.w - a.w) || (b.t - a.t) || (b.pf - a.pf)).map((t) => t.id);
+  S.overrides = {};
+  saveS(); render();
+});
+
+// Restore last league
+(() => {
+  const last = store("bracket:last");
+  if (last) { $("#leagueId").value = last; load(); }
+})();
+</script>
+</body>
+</html>
